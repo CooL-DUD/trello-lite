@@ -1,0 +1,23 @@
+{
+  "name": "trello-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time project management board (Trello-like). Vue 3 + Node.js/Express + SQLite + Socket.IO",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "seed": "npm run seed -w server",
+    "test": "npm test -w server",
+    "build": "npm run build -w client",
+    "start": "npm start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
