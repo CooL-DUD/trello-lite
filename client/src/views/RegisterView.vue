@@ -36,15 +36,19 @@ async function submit() {
 <template>
   <section class="auth-card card">
     <h1>Регистрация</h1>
-    <form @submit.prevent="submit" novalidate>
+    <form novalidate @submit.prevent="submit">
       <label>Имя <input v-model="form.name" autocomplete="name" maxlength="80" required /></label>
       <label>Email <input v-model.trim="form.email" type="email" autocomplete="email" required /></label>
-      <label>Пароль <input v-model="form.password" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <label
+        >Пароль <input v-model="form.password" type="password" autocomplete="new-password" minlength="8" required
+      /></label>
       <ul v-if="problems.length && (form.name || form.email || form.password)" class="hint">
         <li v-for="p in problems" :key="p">{{ p }}</li>
       </ul>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-      <button class="btn primary" :disabled="busy || problems.length > 0">{{ busy ? 'Создаём…' : 'Создать аккаунт' }}</button>
+      <button class="btn primary" :disabled="busy || problems.length > 0">
+        {{ busy ? 'Создаём…' : 'Создать аккаунт' }}
+      </button>
     </form>
     <p>Уже есть аккаунт? <RouterLink to="/login">Войти</RouterLink></p>
   </section>

@@ -61,7 +61,7 @@ function visible(col) {
       (!q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)) &&
       (!filters.assignee || String(t.assigneeId ?? 'none') === filters.assignee) &&
       (!filters.priority || t.priority === filters.priority) &&
-      (!filters.overdue || isOverdue(t, col))
+      (!filters.overdue || isOverdue(t, col)),
   );
 }
 function resetFilters() {
@@ -215,7 +215,6 @@ onBeforeUnmount(() => {
   clearTimeout(reloadTimer);
 });
 
-
 function onTaskUpdated(task) {
   for (const c of columns.value) {
     const i = c.tasks.findIndex((t) => t.id === task.id);
@@ -245,7 +244,9 @@ function onTaskDeleted(id) {
         </div>
         <nav class="head-links">
           <RouterLink class="btn" :to="`/projects/${projectId}/stats`">Статистика</RouterLink>
-          <RouterLink class="btn" :to="`/projects/${projectId}/settings`">{{ isOwner ? 'Настройки' : 'Участники' }}</RouterLink>
+          <RouterLink class="btn" :to="`/projects/${projectId}/settings`">{{
+            isOwner ? 'Настройки' : 'Участники'
+          }}</RouterLink>
         </nav>
       </div>
 
@@ -277,9 +278,13 @@ function onTaskDeleted(id) {
           @drop.prevent="onDrop(col)"
         >
           <header class="column-head">
-            <h2>{{ col.name }} <span class="count">{{ col.tasks.length }}</span></h2>
+            <h2>
+              {{ col.name }} <span class="count">{{ col.tasks.length }}</span>
+            </h2>
             <span v-if="canEdit" class="column-actions">
-              <button class="icon" title="Переименовать" aria-label="Переименовать колонку" @click="renameColumn(col)">✎</button>
+              <button class="icon" title="Переименовать" aria-label="Переименовать колонку" @click="renameColumn(col)">
+                ✎
+              </button>
               <button class="icon" title="Удалить" aria-label="Удалить колонку" @click="deleteColumn(col)">✕</button>
             </span>
           </header>
@@ -311,19 +316,31 @@ function onTaskDeleted(id) {
                 <span class="prio" :class="task.priority">{{ PRIORITY[task.priority] }}</span>
                 <span v-if="task.dueDate" class="due">📅 {{ task.dueDate }}</span>
                 <span v-if="task.commentCount">💬 {{ task.commentCount }}</span>
-                <span v-if="task.assigneeName" class="avatar small" :title="task.assigneeName">{{ initials(task.assigneeName) }}</span>
+                <span v-if="task.assigneeName" class="avatar small" :title="task.assigneeName">{{
+                  initials(task.assigneeName)
+                }}</span>
               </p>
             </li>
             <li v-if="!visible(col).length" class="empty-col">Нет задач</li>
           </ul>
 
           <form v-if="canEdit" class="add-task" @submit.prevent="addTask(col)">
-            <input v-model="newTitles[col.id]" placeholder="+ Новая задача" maxlength="200" :aria-label="`Новая задача в колонке ${col.name}`" />
+            <input
+              v-model="newTitles[col.id]"
+              placeholder="+ Новая задача"
+              maxlength="200"
+              :aria-label="`Новая задача в колонке ${col.name}`"
+            />
           </form>
         </section>
 
         <form v-if="canEdit" class="column add-column" @submit.prevent="addColumn">
-          <input v-model="newColumn" placeholder="+ Добавить колонку" maxlength="60" aria-label="Название новой колонки" />
+          <input
+            v-model="newColumn"
+            placeholder="+ Добавить колонку"
+            maxlength="60"
+            aria-label="Название новой колонки"
+          />
           <button class="btn small" :disabled="!newColumn.trim()">Добавить</button>
         </form>
       </div>

@@ -13,10 +13,19 @@ const day = (offset) => {
 };
 
 tx(() => {
-  for (const t of ['activity', 'comments', 'tasks', 'board_columns', 'invitations', 'project_members', 'projects', 'users']) {
+  for (const t of [
+    'activity',
+    'comments',
+    'tasks',
+    'board_columns',
+    'invitations',
+    'project_members',
+    'projects',
+    'users',
+  ]) {
     db.exec(`DELETE FROM ${t}`);
   }
-  db.exec("DELETE FROM sqlite_sequence");
+  db.exec('DELETE FROM sqlite_sequence');
 
   const addUser = db.prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)');
   const [alice, bob, carol, dave] = [
@@ -27,8 +36,9 @@ tx(() => {
   ].map(([email, name]) => Number(addUser.run(email, name, hash).lastInsertRowid));
 
   const pid = Number(
-    db.prepare('INSERT INTO projects (name, description, owner_id) VALUES (?, ?, ?)')
-      .run('Diploma Website', 'Demo project: university website redesign', alice).lastInsertRowid
+    db
+      .prepare('INSERT INTO projects (name, description, owner_id) VALUES (?, ?, ?)')
+      .run('Diploma Website', 'Demo project: university website redesign', alice).lastInsertRowid,
   );
   const addMember = db.prepare('INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, ?)');
   addMember.run(pid, alice, 'owner');
@@ -36,11 +46,13 @@ tx(() => {
   addMember.run(pid, carol, 'viewer');
 
   const addCol = db.prepare('INSERT INTO board_columns (project_id, name, position) VALUES (?, ?, ?)');
-  const [todo, doing, done] = ['To Do', 'In Progress', 'Done'].map((n, i) => Number(addCol.run(pid, n, i).lastInsertRowid));
+  const [todo, doing, done] = ['To Do', 'In Progress', 'Done'].map((n, i) =>
+    Number(addCol.run(pid, n, i).lastInsertRowid),
+  );
 
   const addTask = db.prepare(
     `INSERT INTO tasks (project_id, column_id, title, description, assignee_id, due_date, priority, position, created_by, completed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const tasks = [
     [todo, 'Design login page', 'Wireframe + final mockup', bob, day(3), 'high'],
@@ -54,18 +66,45 @@ tx(() => {
   for (const [col, title, desc, assignee, due, prio] of tasks) {
     positions[col] = (positions[col] ?? -1) + 1;
     const tid = Number(
-      addTask.run(pid, col, title, desc, assignee, due, prio, positions[col], alice, col === done ? new Date().toISOString().replace('T', ' ').slice(0, 19) : null).lastInsertRowid
+      addTask.run(
+        pid,
+        col,
+        title,
+        desc,
+        assignee,
+        due,
+        prio,
+        positions[col],
+        alice,
+        col === done ? new Date().toISOString().replace('T', ' ').slice(0, 19) : null,
+      ).lastInsertRowid,
     );
     logActivity({ projectId: pid, taskId: tid, userId: alice, action: 'task.created', details: title });
   }
-  db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)').run(4, alice, 'Do not forget the rollback on error!');
-  db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)').run(4, bob, 'Done, will show on the demo.');
+  db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)').run(
+    4,
+    alice,
+    'Do not forget the rollback on error!',
+  );
+  db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)').run(
+    4,
+    bob,
+    'Done, will show on the demo.',
+  );
 
   // Dave has a pending invitation to accept in the UI.
-  db.prepare("INSERT INTO invitations (project_id, invitee_id, inviter_id, role) VALUES (?, ?, ?, 'member')").run(pid, dave, alice);
+  db.prepare("INSERT INTO invitations (project_id, invitee_id, inviter_id, role) VALUES (?, ?, ?, 'member')").run(
+    pid,
+    dave,
+    alice,
+  );
 
   // A second project owned by Bob so Alice is not a member of everything.
-  const pid2 = Number(db.prepare('INSERT INTO projects (name, description, owner_id) VALUES (?, ?, ?)').run("Bob's personal", 'Private project of Bob', bob).lastInsertRowid);
+  const pid2 = Number(
+    db
+      .prepare('INSERT INTO projects (name, description, owner_id) VALUES (?, ?, ?)')
+      .run("Bob's personal", 'Private project of Bob', bob).lastInsertRowid,
+  );
   addMember.run(pid2, bob, 'owner');
   ['To Do', 'In Progress', 'Done'].forEach((n, i) => addCol.run(pid2, n, i));
 });

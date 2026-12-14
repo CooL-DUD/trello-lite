@@ -33,7 +33,7 @@ function demo(who) {
 <template>
   <section class="auth-card card">
     <h1>Вход</h1>
-    <form @submit.prevent="submit" novalidate>
+    <form novalidate @submit.prevent="submit">
       <label>Email <input v-model.trim="email" type="email" autocomplete="email" required /></label>
       <label>Пароль <input v-model="password" type="password" autocomplete="current-password" required /></label>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

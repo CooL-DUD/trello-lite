@@ -39,7 +39,7 @@ router.get('/', (req, res) => {
        FROM projects p
        JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = ?
        WHERE p.archived = ?
-       ORDER BY p.created_at DESC, p.id DESC`
+       ORDER BY p.created_at DESC, p.id DESC`,
     )
     .all(req.user.id, archived);
   res.json({
@@ -128,10 +128,17 @@ router.delete('/:projectId/members/:userId', (req, res) => {
   const { project } = requireProjectRole(projectId, req.user.id, self ? 'viewer' : 'owner', { allowArchived: true });
   if (userId === project.owner_id) throw new HttpError(400, 'OWNER_LEAVE', 'The owner cannot leave the project');
   tx(() => {
-    const { changes } = db.prepare('DELETE FROM project_members WHERE project_id = ? AND user_id = ?').run(projectId, userId);
+    const { changes } = db
+      .prepare('DELETE FROM project_members WHERE project_id = ? AND user_id = ?')
+      .run(projectId, userId);
     if (!changes) throw notFound('Member');
     db.prepare('UPDATE tasks SET assignee_id = NULL WHERE project_id = ? AND assignee_id = ?').run(projectId, userId);
-    logActivity({ projectId, userId: req.user.id, action: self ? 'member.left' : 'member.removed', details: `user ${userId}` });
+    logActivity({
+      projectId,
+      userId: req.user.id,
+      action: self ? 'member.left' : 'member.removed',
+      details: `user ${userId}`,
+    });
   });
   emitToProject(projectId, { type: 'members.changed', by: req.user.id, removedUserId: userId });
   res.status(204).end();
@@ -146,7 +153,7 @@ router.get('/:projectId/invitations', (req, res) => {
     .prepare(
       `SELECT i.id, i.role, i.status, i.created_at AS createdAt, u.id AS inviteeId, u.name AS inviteeName, u.email AS inviteeEmail
        FROM invitations i JOIN users u ON u.id = i.invitee_id
-       WHERE i.project_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC`
+       WHERE i.project_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC`,
     )
     .all(projectId);
   res.json({ items });
@@ -162,17 +169,31 @@ router.post('/:projectId/invitations', (req, res) => {
     throw new HttpError(409, 'ALREADY_MEMBER', 'This user is already a member of the project');
   }
   if (
-    db.prepare("SELECT 1 FROM invitations WHERE project_id = ? AND invitee_id = ? AND status = 'pending'").get(projectId, invitee.id)
+    db
+      .prepare("SELECT 1 FROM invitations WHERE project_id = ? AND invitee_id = ? AND status = 'pending'")
+      .get(projectId, invitee.id)
   ) {
     throw new HttpError(409, 'INVITATION_EXISTS', 'This user already has a pending invitation');
   }
   const { lastInsertRowid } = db
     .prepare('INSERT INTO invitations (project_id, invitee_id, inviter_id, role) VALUES (?, ?, ?, ?)')
     .run(projectId, invitee.id, req.user.id, data.role);
-  logActivity({ projectId, userId: req.user.id, action: 'invitation.sent', details: `${invitee.email} as ${data.role}` });
+  logActivity({
+    projectId,
+    userId: req.user.id,
+    action: 'invitation.sent',
+    details: `${invitee.email} as ${data.role}`,
+  });
   emitToUser(invitee.id, 'invitation:new', { projectName: project.name, from: req.user.name });
   res.status(201).json({
-    invitation: { id: Number(lastInsertRowid), role: data.role, status: 'pending', inviteeId: invitee.id, inviteeName: invitee.name, inviteeEmail: invitee.email },
+    invitation: {
+      id: Number(lastInsertRowid),
+      role: data.role,
+      status: 'pending',
+      inviteeId: invitee.id,
+      inviteeName: invitee.name,
+      inviteeEmail: invitee.email,
+    },
   });
 });
 
@@ -182,7 +203,9 @@ router.post('/:projectId/columns', (req, res) => {
   const projectId = id.parse(req.params.projectId);
   const { name } = columnSchema.parse(req.body);
   requireProjectRole(projectId, req.user.id, 'member');
-  const next = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM board_columns WHERE project_id = ?').get(projectId).p;
+  const next = db
+    .prepare('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM board_columns WHERE project_id = ?')
+    .get(projectId).p;
   const { lastInsertRowid } = db
     .prepare('INSERT INTO board_columns (project_id, name, position) VALUES (?, ?, ?)')
     .run(projectId, name, next);
@@ -200,7 +223,7 @@ router.get('/:projectId/stats', (req, res) => {
     .prepare(
       `SELECT c.id, c.name, COUNT(t.id) AS count
        FROM board_columns c LEFT JOIN tasks t ON t.column_id = c.id
-       WHERE c.project_id = ? GROUP BY c.id ORDER BY c.position`
+       WHERE c.project_id = ? GROUP BY c.id ORDER BY c.position`,
     )
     .all(projectId);
   const byAssignee = db
@@ -208,7 +231,7 @@ router.get('/:projectId/stats', (req, res) => {
       `SELECT COALESCE(u.name, 'Не назначено') AS name, COUNT(*) AS count,
               SUM(CASE WHEN t.column_id = ? THEN 1 ELSE 0 END) AS done
        FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id
-       WHERE t.project_id = ? GROUP BY t.assignee_id ORDER BY count DESC`
+       WHERE t.project_id = ? GROUP BY t.assignee_id ORDER BY count DESC`,
     )
     .all(doneId, projectId);
   const totals = db
@@ -217,7 +240,7 @@ router.get('/:projectId/stats', (req, res) => {
               SUM(CASE WHEN column_id = ? THEN 1 ELSE 0 END) AS done,
               SUM(CASE WHEN due_date < date('now') AND column_id <> ? THEN 1 ELSE 0 END) AS overdue,
               SUM(CASE WHEN completed_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS completedThisWeek
-       FROM tasks WHERE project_id = ?`
+       FROM tasks WHERE project_id = ?`,
     )
     .get(doneId, doneId, projectId);
   const byPriority = db

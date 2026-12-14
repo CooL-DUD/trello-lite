@@ -43,20 +43,38 @@ onMounted(load);
 
 <template>
   <div class="page-head">
-    <h1>Мои задачи <span class="muted">({{ total }})</span></h1>
+    <h1>
+      Мои задачи <span class="muted">({{ total }})</span>
+    </h1>
     <input v-model="q" type="search" placeholder="Поиск по моим задачам…" aria-label="Поиск" />
   </div>
-  <StateView :loading="loading" :error="error" :empty="!items.length" :empty-text="q ? 'Ничего не найдено' : 'На вас не назначено задач'" @retry="load">
+  <StateView
+    :loading="loading"
+    :error="error"
+    :empty="!items.length"
+    :empty-text="q ? 'Ничего не найдено' : 'На вас не назначено задач'"
+    @retry="load"
+  >
     <table class="table card">
       <thead>
-        <tr><th>Задача</th><th>Проект</th><th>Колонка</th><th>Приоритет</th><th>Срок</th></tr>
+        <tr>
+          <th>Задача</th>
+          <th>Проект</th>
+          <th>Колонка</th>
+          <th>Приоритет</th>
+          <th>Срок</th>
+        </tr>
       </thead>
       <tbody>
         <tr v-for="t in items" :key="t.id">
-          <td><RouterLink :to="`/projects/${t.projectId}`">{{ t.title }}</RouterLink></td>
+          <td>
+            <RouterLink :to="`/projects/${t.projectId}`">{{ t.title }}</RouterLink>
+          </td>
           <td>{{ t.projectName }}</td>
           <td>{{ t.columnName }}</td>
-          <td><span class="prio" :class="t.priority">{{ PRIORITY[t.priority] }}</span></td>
+          <td>
+            <span class="prio" :class="t.priority">{{ PRIORITY[t.priority] }}</span>
+          </td>
           <td :class="{ 'text-danger': t.dueDate && t.dueDate < today && !t.completedAt }">{{ t.dueDate || '—' }}</td>
         </tr>
       </tbody>

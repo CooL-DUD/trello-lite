@@ -66,14 +66,26 @@ router.post('/projects/:projectId/tasks', (req, res) => {
   assertColumn(projectId, data.columnId);
   assertAssignee(projectId, data.assigneeId);
   const taskId = tx(() => {
-    const pos = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM tasks WHERE column_id = ?').get(data.columnId).p;
+    const pos = db
+      .prepare('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM tasks WHERE column_id = ?')
+      .get(data.columnId).p;
     const done = doneColumnId(projectId) === data.columnId;
     const { lastInsertRowid } = db
       .prepare(
         `INSERT INTO tasks (project_id, column_id, title, description, assignee_id, due_date, priority, position, created_by, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${done ? "datetime('now')" : 'NULL'})`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${done ? "datetime('now')" : 'NULL'})`,
       )
-      .run(projectId, data.columnId, data.title, data.description, data.assigneeId ?? null, data.dueDate ?? null, data.priority, pos, req.user.id);
+      .run(
+        projectId,
+        data.columnId,
+        data.title,
+        data.description,
+        data.assigneeId ?? null,
+        data.dueDate ?? null,
+        data.priority,
+        pos,
+        req.user.id,
+      );
     const tid = Number(lastInsertRowid);
     logActivity({ projectId, taskId: tid, userId: req.user.id, action: 'task.created', details: data.title });
     return tid;
@@ -89,13 +101,13 @@ router.get('/tasks/:taskId', (req, res) => {
   const comments = db
     .prepare(
       `SELECT c.id, c.body, c.created_at AS createdAt, u.id AS userId, u.name AS userName
-       FROM comments c JOIN users u ON u.id = c.user_id WHERE c.task_id = ? ORDER BY c.created_at, c.id`
+       FROM comments c JOIN users u ON u.id = c.user_id WHERE c.task_id = ? ORDER BY c.created_at, c.id`,
     )
     .all(taskId);
   const activity = db
     .prepare(
       `SELECT a.id, a.action, a.details, a.created_at AS createdAt, u.name AS userName
-       FROM activity a LEFT JOIN users u ON u.id = a.user_id WHERE a.task_id = ? ORDER BY a.created_at DESC, a.id DESC LIMIT 50`
+       FROM activity a LEFT JOIN users u ON u.id = a.user_id WHERE a.task_id = ? ORDER BY a.created_at DESC, a.id DESC LIMIT 50`,
     )
     .all(taskId);
   res.json({ task: getTask(taskId), comments, activity });
@@ -108,7 +120,13 @@ router.patch('/tasks/:taskId', (req, res) => {
   requireProjectRole(projectId, req.user.id, 'member');
   assertAssignee(projectId, data.assigneeId);
 
-  const map = { title: 'title', description: 'description', assigneeId: 'assignee_id', dueDate: 'due_date', priority: 'priority' };
+  const map = {
+    title: 'title',
+    description: 'description',
+    assigneeId: 'assignee_id',
+    dueDate: 'due_date',
+    priority: 'priority',
+  };
   const changed = Object.keys(map).filter((k) => data[k] !== undefined);
   const sets = changed.map((k) => `${map[k]} = ?`);
   const values = changed.map((k) => data[k]);
@@ -117,12 +135,13 @@ router.patch('/tasks/:taskId', (req, res) => {
   const { changes } = db
     .prepare(
       `UPDATE tasks SET ${[...sets, 'version = version + 1', "updated_at = datetime('now')"].join(', ')}
-       WHERE id = ? AND version = ?`
+       WHERE id = ? AND version = ?`,
     )
     .run(...values, taskId, data.version);
   if (!changes) throw conflict(taskId);
 
-  if (changed.length) logActivity({ projectId, taskId, userId: req.user.id, action: 'task.updated', details: changed.join(', ') });
+  if (changed.length)
+    logActivity({ projectId, taskId, userId: req.user.id, action: 'task.updated', details: changed.join(', ') });
   emitToProject(projectId, { type: 'task.updated', taskId, by: req.user.id });
   res.json({ task: getTask(taskId) });
 });
@@ -141,7 +160,7 @@ router.post('/tasks/:taskId/move', (req, res) => {
       .prepare(
         `UPDATE tasks SET column_id = ?, version = version + 1, updated_at = datetime('now'),
                 completed_at = ${isDone ? "COALESCE(completed_at, datetime('now'))" : 'NULL'}
-         WHERE id = ? AND version = ?`
+         WHERE id = ? AND version = ?`,
       )
       .run(data.columnId, taskId, data.version);
     if (!changes) throw conflict(taskId);
@@ -157,7 +176,13 @@ router.post('/tasks/:taskId/move', (req, res) => {
 
     if (before.column_id !== data.columnId) {
       const from = db.prepare('SELECT name FROM board_columns WHERE id = ?').get(before.column_id)?.name;
-      logActivity({ projectId, taskId, userId: req.user.id, action: 'task.moved', details: `${from} → ${target.name}` });
+      logActivity({
+        projectId,
+        taskId,
+        userId: req.user.id,
+        action: 'task.moved',
+        details: `${from} → ${target.name}`,
+      });
     }
   });
   emitToProject(projectId, { type: 'task.moved', taskId, by: req.user.id });
@@ -182,11 +207,19 @@ router.post('/tasks/:taskId/comments', (req, res) => {
   const { body } = commentSchema.parse(req.body);
   const projectId = taskProjectId(taskId);
   requireProjectRole(projectId, req.user.id, 'member');
-  const { lastInsertRowid } = db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)').run(taskId, req.user.id, body);
+  const { lastInsertRowid } = db
+    .prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)')
+    .run(taskId, req.user.id, body);
   logActivity({ projectId, taskId, userId: req.user.id, action: 'comment.added' });
   emitToProject(projectId, { type: 'comment.added', taskId, by: req.user.id });
   res.status(201).json({
-    comment: { id: Number(lastInsertRowid), body, userId: req.user.id, userName: req.user.name, createdAt: new Date().toISOString() },
+    comment: {
+      id: Number(lastInsertRowid),
+      body,
+      userId: req.user.id,
+      userName: req.user.name,
+      createdAt: new Date().toISOString(),
+    },
   });
 });
 
@@ -215,7 +248,7 @@ router.get('/me/tasks', (req, res) => {
     .prepare(
       `SELECT x.*, p.name AS projectName, c.name AS columnName FROM (${TASK_SELECT} WHERE ${where}) x
        JOIN projects p ON p.id = x.projectId JOIN board_columns c ON c.id = x.columnId
-       ORDER BY x.dueDate IS NULL, x.dueDate, x.id LIMIT ? OFFSET ?`
+       ORDER BY x.dueDate IS NULL, x.dueDate, x.id LIMIT ? OFFSET ?`,
     )
     .all(...params, limit, (page - 1) * limit);
   res.json({ items, page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) });

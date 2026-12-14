@@ -39,9 +39,16 @@ async function changePassword() {
   <section class="card">
     <h2>Смена пароля</h2>
     <form class="stack narrow" @submit.prevent="changePassword">
-      <label>Текущий пароль <input v-model="pwd.currentPassword" type="password" autocomplete="current-password" /></label>
-      <label>Новый пароль (мин. 8 символов) <input v-model="pwd.newPassword" type="password" autocomplete="new-password" minlength="8" /></label>
-      <button class="btn primary" :disabled="!pwd.currentPassword || pwd.newPassword.length < 8">Изменить пароль</button>
+      <label
+        >Текущий пароль <input v-model="pwd.currentPassword" type="password" autocomplete="current-password"
+      /></label>
+      <label
+        >Новый пароль (мин. 8 символов)
+        <input v-model="pwd.newPassword" type="password" autocomplete="new-password" minlength="8"
+      /></label>
+      <button class="btn primary" :disabled="!pwd.currentPassword || pwd.newPassword.length < 8">
+        Изменить пароль
+      </button>
     </form>
   </section>
 </template>

@@ -12,9 +12,7 @@ const app = createApp();
 /** Registers a user and returns a supertest agent that keeps the auth cookie. */
 async function userAgent(name) {
   const agent = request.agent(app);
-  const res = await agent
-    .post('/api/auth/register')
-    .send({ email: `${name}@test.kz`, name, password: 'password123' });
+  const res = await agent.post('/api/auth/register').send({ email: `${name}@test.kz`, name, password: 'password123' });
   assert.equal(res.status, 201);
   agent.user = res.body.user;
   return agent;
@@ -31,7 +29,10 @@ before(async () => {
   const created = await owner.post('/api/projects').send({ name: 'Test project' });
   project = created.body.project;
 
-  for (const [agent, role] of [[member, 'member'], [viewer, 'viewer']]) {
+  for (const [agent, role] of [
+    [member, 'member'],
+    [viewer, 'viewer'],
+  ]) {
     const inv = await owner.post(`/api/projects/${project.id}/invitations`).send({ email: agent.user.email, role });
     assert.equal(inv.status, 201);
     const acc = await agent.post(`/api/invitations/${inv.body.invitation.id}/accept`);
@@ -54,7 +55,9 @@ test('register rejects invalid data with 400 and details', async () => {
 });
 
 test('register rejects duplicate email with 409', async () => {
-  const res = await request(app).post('/api/auth/register').send({ email: 'owner@test.kz', name: 'X', password: 'password123' });
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ email: 'owner@test.kz', name: 'X', password: 'password123' });
   assert.equal(res.status, 409);
 });
 
@@ -73,7 +76,10 @@ test('protected endpoints require authentication', async () => {
 
 test('new project gets 3 default columns and creator is owner', async () => {
   assert.equal(project.role, 'owner');
-  assert.deepEqual(board.columns.map((c) => c.name), ['To Do', 'In Progress', 'Done']);
+  assert.deepEqual(
+    board.columns.map((c) => c.name),
+    ['To Do', 'In Progress', 'Done'],
+  );
   assert.equal(board.members.length, 3);
 });
 
@@ -98,13 +104,17 @@ test('viewer cannot create tasks, member can', async () => {
   const columnId = board.columns[0].id;
   const denied = await viewer.post(`/api/projects/${project.id}/tasks`).send({ columnId, title: 'Nope' });
   assert.equal(denied.status, 403);
-  const ok = await member.post(`/api/projects/${project.id}/tasks`).send({ columnId, title: 'Write tests', priority: 'high' });
+  const ok = await member
+    .post(`/api/projects/${project.id}/tasks`)
+    .send({ columnId, title: 'Write tests', priority: 'high' });
   assert.equal(ok.status, 201);
   assert.equal(ok.body.task.version, 1);
 });
 
 test('updating a task with a stale version returns 409 conflict', async () => {
-  const { body } = await member.post(`/api/projects/${project.id}/tasks`).send({ columnId: board.columns[0].id, title: 'Shared task' });
+  const { body } = await member
+    .post(`/api/projects/${project.id}/tasks`)
+    .send({ columnId: board.columns[0].id, title: 'Shared task' });
   const task = body.task;
   const first = await owner.patch(`/api/tasks/${task.id}`).send({ version: task.version, title: 'Edited by owner' });
   assert.equal(first.status, 200);
@@ -117,7 +127,9 @@ test('updating a task with a stale version returns 409 conflict', async () => {
 
 test('moving a task to Done updates column, order and stats', async () => {
   const [todo, , done] = board.columns;
-  const { body } = await member.post(`/api/projects/${project.id}/tasks`).send({ columnId: todo.id, title: 'Finish me' });
+  const { body } = await member
+    .post(`/api/projects/${project.id}/tasks`)
+    .send({ columnId: todo.id, title: 'Finish me' });
   const moved = await member.post(`/api/tasks/${body.task.id}/move`).send({ version: 1, columnId: done.id, index: 0 });
   assert.equal(moved.status, 200);
   assert.equal(moved.body.task.columnId, done.id);
@@ -131,7 +143,9 @@ test('moving a task to Done updates column, order and stats', async () => {
 });
 
 test('users can delete only their own comments', async () => {
-  const { body } = await member.post(`/api/projects/${project.id}/tasks`).send({ columnId: board.columns[0].id, title: 'Discuss' });
+  const { body } = await member
+    .post(`/api/projects/${project.id}/tasks`)
+    .send({ columnId: board.columns[0].id, title: 'Discuss' });
   const c = await member.post(`/api/tasks/${body.task.id}/comments`).send({ body: '<script>alert(1)</script>' });
   assert.equal(c.status, 201);
   const denied = await owner.delete(`/api/comments/${c.body.comment.id}`);

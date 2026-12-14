@@ -6,3 +6,6 @@ server/data/*.db-*
 *.log
 .DS_Store
 .idea/
+server/data/e2e.db*
+playwright-report/
+test-results/

@@ -18,7 +18,7 @@ router.get('/', (req, res) => {
        JOIN projects p ON p.id = i.project_id
        JOIN users u ON u.id = i.inviter_id
        WHERE i.invitee_id = ? AND i.status = 'pending'
-       ORDER BY i.created_at DESC`
+       ORDER BY i.created_at DESC`,
     )
     .all(req.user.id);
   res.json({ items });
@@ -39,7 +39,7 @@ router.post('/:invitationId/accept', (req, res) => {
     db.prepare('INSERT OR IGNORE INTO project_members (project_id, user_id, role) VALUES (?, ?, ?)').run(
       inv.project_id,
       req.user.id,
-      inv.role
+      inv.role,
     );
     logActivity({ projectId: inv.project_id, userId: req.user.id, action: 'invitation.accepted', details: inv.role });
   });

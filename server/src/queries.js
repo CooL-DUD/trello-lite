@@ -19,7 +19,7 @@ export function getMembers(projectId) {
       `SELECT u.id, u.name, u.email, pm.role, pm.joined_at AS joinedAt
        FROM project_members pm JOIN users u ON u.id = pm.user_id
        WHERE pm.project_id = ?
-       ORDER BY CASE pm.role WHEN 'owner' THEN 0 WHEN 'member' THEN 1 ELSE 2 END, u.name`
+       ORDER BY CASE pm.role WHEN 'owner' THEN 0 WHEN 'member' THEN 1 ELSE 2 END, u.name`,
     )
     .all(projectId);
 }

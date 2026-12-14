@@ -57,7 +57,7 @@ export function parseCookieHeader(header = '') {
       .split(';')
       .map((p) => p.trim().split('='))
       .filter(([k, v]) => k && v)
-      .map(([k, ...v]) => [k, decodeURIComponent(v.join('='))])
+      .map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]),
   );
 }
 

@@ -55,10 +55,16 @@ const saveProject = () =>
   }, 'Сохранено');
 
 const toggleArchive = () =>
-  run(async () => {
-    const { project: p } = await api(`/projects/${projectId}`, { method: 'PATCH', body: { archived: !project.value.archived } });
-    project.value = p;
-  }, project.value.archived ? 'Проект восстановлен из архива' : 'Проект перенесён в архив');
+  run(
+    async () => {
+      const { project: p } = await api(`/projects/${projectId}`, {
+        method: 'PATCH',
+        body: { archived: !project.value.archived },
+      });
+      project.value = p;
+    },
+    project.value.archived ? 'Проект восстановлен из архива' : 'Проект перенесён в архив',
+  );
 
 const deleteProject = () => {
   if (!confirm(`Удалить проект «${project.value.name}» со всеми задачами? Это нельзя отменить.`)) return;
@@ -115,7 +121,9 @@ onMounted(load);
           <label>Описание <textarea v-model="form.description" rows="2" maxlength="1000"></textarea></label>
           <div class="actions">
             <button class="btn primary" :disabled="!form.name.trim()">Сохранить</button>
-            <button type="button" class="btn" @click="toggleArchive">{{ project.archived ? 'Вернуть из архива' : 'В архив' }}</button>
+            <button type="button" class="btn" @click="toggleArchive">
+              {{ project.archived ? 'Вернуть из архива' : 'В архив' }}
+            </button>
             <button type="button" class="btn danger" @click="deleteProject">Удалить проект</button>
           </div>
         </form>
@@ -124,7 +132,14 @@ onMounted(load);
       <section class="card">
         <h2>Участники ({{ members.length }})</h2>
         <table class="table">
-          <thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Имя</th>
+              <th>Email</th>
+              <th>Роль</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="m in members" :key="m.id">
               <td>{{ m.name }}<span v-if="m.id === auth.user.id" class="muted"> (вы)</span></td>
@@ -142,8 +157,12 @@ onMounted(load);
                 <span v-else>{{ ROLE[m.role] }}</span>
               </td>
               <td>
-                <button v-if="isOwner && m.role !== 'owner'" class="link danger" @click="removeMember(m)">исключить</button>
-                <button v-else-if="!isOwner && m.id === auth.user.id" class="link danger" @click="removeMember(m)">покинуть проект</button>
+                <button v-if="isOwner && m.role !== 'owner'" class="link danger" @click="removeMember(m)">
+                  исключить
+                </button>
+                <button v-else-if="!isOwner && m.id === auth.user.id" class="link danger" @click="removeMember(m)">
+                  покинуть проект
+                </button>
               </td>
             </tr>
           </tbody>
@@ -152,9 +171,17 @@ onMounted(load);
 
       <section v-if="isOwner" class="card">
         <h2>Пригласить участника</h2>
-        <p class="muted small">Пользователь должен быть уже зарегистрирован. Он увидит приглашение у себя и сможет принять или отклонить его.</p>
+        <p class="muted small">
+          Пользователь должен быть уже зарегистрирован. Он увидит приглашение у себя и сможет принять или отклонить его.
+        </p>
         <form class="inline-form" @submit.prevent="sendInvite">
-          <input v-model.trim="invite.email" type="email" placeholder="email пользователя" required aria-label="Email" />
+          <input
+            v-model.trim="invite.email"
+            type="email"
+            placeholder="email пользователя"
+            required
+            aria-label="Email"
+          />
           <select v-model="invite.role" aria-label="Роль">
             <option value="member">участник</option>
             <option value="viewer">наблюдатель</option>

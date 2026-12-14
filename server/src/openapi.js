@@ -42,13 +42,31 @@ export const openapi = {
   components: {
     securitySchemes: { cookieAuth: { type: 'apiKey', in: 'cookie', name: 'token' } },
     schemas: {
-      Error: obj({ error: obj({ code: str, message: str, details: { type: 'array', items: obj({ path: str, message: str }) } }) }),
+      Error: obj({
+        error: obj({ code: str, message: str, details: { type: 'array', items: obj({ path: str, message: str }) } }),
+      }),
       User: obj({ id: int, email: str, name: str }),
-      Project: obj({ id: int, name: str, description: str, ownerId: int, archived: { type: 'boolean' }, role: { type: 'string', enum: ['owner', 'member', 'viewer'] } }),
+      Project: obj({
+        id: int,
+        name: str,
+        description: str,
+        ownerId: int,
+        archived: { type: 'boolean' },
+        role: { type: 'string', enum: ['owner', 'member', 'viewer'] },
+      }),
       Task: obj({
-        id: int, projectId: int, columnId: int, title: str, description: str, assigneeId: { type: 'integer', nullable: true },
-        assigneeName: { type: 'string', nullable: true }, dueDate: { type: 'string', format: 'date', nullable: true },
-        priority: { type: 'string', enum: ['low', 'medium', 'high'] }, position: int, version: int, commentCount: int,
+        id: int,
+        projectId: int,
+        columnId: int,
+        title: str,
+        description: str,
+        assigneeId: { type: 'integer', nullable: true },
+        assigneeName: { type: 'string', nullable: true },
+        dueDate: { type: 'string', format: 'date', nullable: true },
+        priority: { type: 'string', enum: ['low', 'medium', 'high'] },
+        position: int,
+        version: int,
+        commentCount: int,
       }),
     },
   },
@@ -57,73 +75,130 @@ export const openapi = {
     '/health': { get: op('System', 'Health check', { auth: false }) },
     '/auth/register': {
       post: op('Auth', 'Register and log in', {
-        auth: false, ok: 201,
+        auth: false,
+        ok: 201,
         body: obj({ email: str, name: str, password: { type: 'string', minLength: 8 } }, ['email', 'name', 'password']),
-        okSchema: obj({ user: ref('User') }), extra: { 409: err },
+        okSchema: obj({ user: ref('User') }),
+        extra: { 409: err },
       }),
     },
     '/auth/login': {
       post: op('Auth', 'Log in (rate limited)', {
-        auth: false, body: obj({ email: str, password: str }, ['email', 'password']), okSchema: obj({ user: ref('User') }),
+        auth: false,
+        body: obj({ email: str, password: str }, ['email', 'password']),
+        okSchema: obj({ user: ref('User') }),
         extra: { 401: err, 429: err },
       }),
     },
     '/auth/logout': { post: op('Auth', 'Log out (clears cookie)', { ok: 204 }) },
     '/auth/me': {
       get: op('Auth', 'Current user', { okSchema: obj({ user: ref('User') }) }),
-      patch: op('Auth', 'Update name / change password', { body: obj({ name: str, currentPassword: str, newPassword: str }) }),
+      patch: op('Auth', 'Update name / change password', {
+        body: obj({ name: str, currentPassword: str, newPassword: str }),
+      }),
     },
     '/projects': {
       get: op('Projects', 'My projects', { params: [{ name: 'archived', in: 'query', schema: { type: 'boolean' } }] }),
-      post: op('Projects', 'Create project (with 3 default columns)', { ok: 201, body: obj({ name: str, description: str }, ['name']) }),
+      post: op('Projects', 'Create project (with 3 default columns)', {
+        ok: 201,
+        body: obj({ name: str, description: str }, ['name']),
+      }),
     },
     '/projects/{projectId}': {
       get: op('Projects', 'Project with board (columns + tasks) and members', { params: [P] }),
-      patch: op('Projects', 'Update / archive project (owner)', { params: [P], body: obj({ name: str, description: str, archived: { type: 'boolean' } }) }),
+      patch: op('Projects', 'Update / archive project (owner)', {
+        params: [P],
+        body: obj({ name: str, description: str, archived: { type: 'boolean' } }),
+      }),
       delete: op('Projects', 'Delete project (owner)', { params: [P], ok: 204 }),
     },
     '/projects/{projectId}/members': { get: op('Members', 'List members', { params: [P] }) },
     '/projects/{projectId}/members/{userId}': {
-      patch: op('Members', 'Change member role (owner)', { params: [P, pathParam('userId')], body: obj({ role: { type: 'string', enum: ['member', 'viewer'] } }, ['role']) }),
-      delete: op('Members', 'Remove member (owner) or leave project (self)', { params: [P, pathParam('userId')], ok: 204 }),
+      patch: op('Members', 'Change member role (owner)', {
+        params: [P, pathParam('userId')],
+        body: obj({ role: { type: 'string', enum: ['member', 'viewer'] } }, ['role']),
+      }),
+      delete: op('Members', 'Remove member (owner) or leave project (self)', {
+        params: [P, pathParam('userId')],
+        ok: 204,
+      }),
     },
     '/projects/{projectId}/invitations': {
       get: op('Invitations', 'Pending invitations of the project (owner)', { params: [P] }),
       post: op('Invitations', 'Invite a registered user by email (owner)', {
-        params: [P], ok: 201, body: obj({ email: str, role: { type: 'string', enum: ['member', 'viewer'] } }, ['email']), extra: { 409: err },
+        params: [P],
+        ok: 201,
+        body: obj({ email: str, role: { type: 'string', enum: ['member', 'viewer'] } }, ['email']),
+        extra: { 409: err },
       }),
     },
     '/invitations': { get: op('Invitations', 'My pending invitations') },
-    '/invitations/{invitationId}/accept': { post: op('Invitations', 'Accept invitation', { params: [pathParam('invitationId')], extra: { 409: err } }) },
-    '/invitations/{invitationId}/decline': { post: op('Invitations', 'Decline invitation', { params: [pathParam('invitationId')], ok: 204 }) },
-    '/invitations/{invitationId}': { delete: op('Invitations', 'Revoke invitation (owner)', { params: [pathParam('invitationId')], ok: 204 }) },
-    '/projects/{projectId}/columns': { post: op('Board', 'Add column (member)', { params: [P], ok: 201, body: obj({ name: str }, ['name']) }) },
+    '/invitations/{invitationId}/accept': {
+      post: op('Invitations', 'Accept invitation', { params: [pathParam('invitationId')], extra: { 409: err } }),
+    },
+    '/invitations/{invitationId}/decline': {
+      post: op('Invitations', 'Decline invitation', { params: [pathParam('invitationId')], ok: 204 }),
+    },
+    '/invitations/{invitationId}': {
+      delete: op('Invitations', 'Revoke invitation (owner)', { params: [pathParam('invitationId')], ok: 204 }),
+    },
+    '/projects/{projectId}/columns': {
+      post: op('Board', 'Add column (member)', { params: [P], ok: 201, body: obj({ name: str }, ['name']) }),
+    },
     '/columns/{columnId}': {
-      patch: op('Board', 'Rename column (member)', { params: [pathParam('columnId')], body: obj({ name: str }, ['name']) }),
-      delete: op('Board', 'Delete empty column (member)', { params: [pathParam('columnId')], ok: 204, extra: { 409: err } }),
+      patch: op('Board', 'Rename column (member)', {
+        params: [pathParam('columnId')],
+        body: obj({ name: str }, ['name']),
+      }),
+      delete: op('Board', 'Delete empty column (member)', {
+        params: [pathParam('columnId')],
+        ok: 204,
+        extra: { 409: err },
+      }),
     },
     '/projects/{projectId}/tasks': {
       post: op('Tasks', 'Create task (member)', {
-        params: [P], ok: 201,
-        body: obj({ columnId: int, title: str, description: str, assigneeId: int, dueDate: { type: 'string', format: 'date' }, priority: str }, ['columnId', 'title']),
+        params: [P],
+        ok: 201,
+        body: obj(
+          {
+            columnId: int,
+            title: str,
+            description: str,
+            assigneeId: int,
+            dueDate: { type: 'string', format: 'date' },
+            priority: str,
+          },
+          ['columnId', 'title'],
+        ),
         okSchema: obj({ task: ref('Task') }),
       }),
     },
     '/tasks/{taskId}': {
       get: op('Tasks', 'Task with comments and activity log', { params: [T] }),
       patch: op('Tasks', 'Update task (member). Requires current `version`; returns 409 on conflict', {
-        params: [T], body: obj({ version: int, title: str, description: str, assigneeId: int, dueDate: str, priority: str }, ['version']),
-        okSchema: obj({ task: ref('Task') }), extra: { 409: err },
+        params: [T],
+        body: obj({ version: int, title: str, description: str, assigneeId: int, dueDate: str, priority: str }, [
+          'version',
+        ]),
+        okSchema: obj({ task: ref('Task') }),
+        extra: { 409: err },
       }),
       delete: op('Tasks', 'Delete task (member)', { params: [T], ok: 204 }),
     },
     '/tasks/{taskId}/move': {
       post: op('Tasks', 'Move task to column/position (drag & drop). 409 on version conflict', {
-        params: [T], body: obj({ version: int, columnId: int, index: int }, ['version', 'columnId', 'index']), extra: { 409: err },
+        params: [T],
+        body: obj({ version: int, columnId: int, index: int }, ['version', 'columnId', 'index']),
+        extra: { 409: err },
       }),
     },
-    '/tasks/{taskId}/comments': { post: op('Comments', 'Add comment (member)', { params: [T], ok: 201, body: obj({ body: str }, ['body']) }) },
-    '/comments/{commentId}': { delete: op('Comments', 'Delete own comment', { params: [pathParam('commentId')], ok: 204 }) },
+    '/tasks/{taskId}/comments': {
+      post: op('Comments', 'Add comment (member)', { params: [T], ok: 201, body: obj({ body: str }, ['body']) }),
+    },
+    '/comments/{commentId}': {
+      delete: op('Comments', 'Delete own comment', { params: [pathParam('commentId')], ok: 204 }),
+    },
     '/me/tasks': {
       get: op('Tasks', 'Tasks assigned to me across projects (search + pagination)', {
         params: [
@@ -133,6 +208,8 @@ export const openapi = {
         ],
       }),
     },
-    '/projects/{projectId}/stats': { get: op('Stats', 'Project statistics (server-side aggregation)', { params: [P] }) },
+    '/projects/{projectId}/stats': {
+      get: op('Stats', 'Project statistics (server-side aggregation)', { params: [P] }),
+    },
   },
 };

@@ -5,8 +5,8 @@ const RANK = { viewer: 1, member: 2, owner: 3 };
 
 export function getRole(projectId, userId) {
   return (
-    db.prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?').get(projectId, userId)
-      ?.role || null
+    db.prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?').get(projectId, userId)?.role ||
+    null
   );
 }
 

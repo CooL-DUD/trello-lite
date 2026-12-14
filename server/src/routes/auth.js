@@ -72,7 +72,10 @@ router.patch('/me', requireAuth, async (req, res) => {
     if (!(await bcrypt.compare(data.currentPassword, row.password_hash))) {
       throw new HttpError(400, 'WRONG_PASSWORD', 'Current password is incorrect');
     }
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await bcrypt.hash(data.newPassword, 10), req.user.id);
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+      await bcrypt.hash(data.newPassword, 10),
+      req.user.id,
+    );
   }
   if (data.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(data.name, req.user.id);
   const user = db.prepare('SELECT id, email, name FROM users WHERE id = ?').get(req.user.id);

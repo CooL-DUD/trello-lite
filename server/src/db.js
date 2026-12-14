@@ -22,7 +22,11 @@ export function tx(fn) {
 }
 
 export function logActivity({ projectId, taskId = null, userId, action, details = '' }) {
-  db.prepare(
-    'INSERT INTO activity (project_id, task_id, user_id, action, details) VALUES (?, ?, ?, ?, ?)'
-  ).run(projectId, taskId, userId, action, details);
+  db.prepare('INSERT INTO activity (project_id, task_id, user_id, action, details) VALUES (?, ?, ?, ?, ?)').run(
+    projectId,
+    taskId,
+    userId,
+    action,
+    details,
+  );
 }

@@ -2,13 +2,13 @@
 
 Капстоун-проект по курсу **Advanced Web Technologies**. Full-stack веб-приложение для управления проектами в стиле Trello: доски с колонками, перетаскивание задач, роли участников, приглашения, комментарии и обновления в реальном времени для всех участников.
 
-| Слой | Технологии |
-|---|---|
-| Фронтенд | Vue 3 (Composition API), Vue Router, Pinia, Vite, Socket.IO client |
-| Бэкенд | Node.js 22, Express 5, Socket.IO, Zod (валидация), JWT в httpOnly cookie, bcrypt |
-| База данных | SQLite (встроенный модуль `node:sqlite`), SQL-скрипт инициализации, индексы, внешние ключи |
-| Документация API | OpenAPI 3 + Swagger UI (`/api/docs`) |
-| Тесты / CI | `node:test` + Supertest (интеграционные), GitHub Actions |
+| Слой             | Технологии                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| Фронтенд         | Vue 3 (Composition API), Vue Router, Pinia, Vite, Socket.IO client                              |
+| Бэкенд           | Node.js 22, Express 5, Socket.IO, Zod (валидация), JWT в httpOnly cookie, bcrypt                |
+| База данных      | SQLite (встроенный модуль `node:sqlite`), SQL-скрипт инициализации, индексы, внешние ключи      |
+| Документация API | OpenAPI 3 + Swagger UI (`/api/docs`)                                                            |
+| Тесты / CI       | `node:test` + Supertest, Vitest + Vue Test Utils, Playwright, ESLint + Prettier, GitHub Actions |
 
 ## Быстрый старт
 
@@ -24,25 +24,28 @@ npm run dev        # API на :3000 + Vue на :5173
 
 ### Демо-аккаунты (пароль у всех `password123`)
 
-| Email | Роль в проекте «Diploma Website» |
-|---|---|
-| `alice@demo.kz` | владелец (owner) |
-| `bob@demo.kz` | участник (member) |
-| `carol@demo.kz` | наблюдатель (viewer) — только просмотр |
-| `dave@demo.kz` | не участник, но у него есть приглашение — можно принять |
+| Email           | Роль в проекте «Diploma Website»                        |
+| --------------- | ------------------------------------------------------- |
+| `alice@demo.kz` | владелец (owner)                                        |
+| `bob@demo.kz`   | участник (member)                                       |
+| `carol@demo.kz` | наблюдатель (viewer) — только просмотр                  |
+| `dave@demo.kz`  | не участник, но у него есть приглашение — можно принять |
 
 Чтобы увидеть real-time, откройте приложение в двух браузерах (или в обычном и приватном окне) под разными пользователями и двигайте карточки.
 
 ### Все команды
 
-| Команда | Что делает |
-|---|---|
-| `npm run dev` | режим разработки (автоперезапуск сервера, hot reload клиента) |
-| `npm run seed` | пересоздаёт демо-данные (**стирает** текущие) |
-| `npm test` | интеграционные тесты API (in-memory БД) |
-| `npm run build` | сборка фронтенда в `client/dist` |
-| `npm start` | продакшн-режим: сервер отдаёт API и собранный фронтенд на http://localhost:3000 |
-| `npm run perf -w server` | замер производительности (см. [docs/performance.md](docs/performance.md)) |
+| Команда                  | Что делает                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `npm run dev`            | режим разработки (автоперезапуск сервера, hot reload клиента)                   |
+| `npm run seed`           | пересоздаёт демо-данные (**стирает** текущие)                                   |
+| `npm test`               | unit- и интеграционные тесты сервера + unit-тесты клиента                       |
+| `npm run test:e2e`       | E2E-тесты в Chromium (Playwright): сборка, сид отдельной БД, сервер на :3100    |
+| `npm run lint`           | проверка кода ESLint (`npm run lint:fix` — с автоисправлением)                  |
+| `npm run format`         | форматирование Prettier (`npm run format:check` — только проверка, как в CI)    |
+| `npm run build`          | сборка фронтенда в `client/dist`                                                |
+| `npm start`              | продакшн-режим: сервер отдаёт API и собранный фронтенд на http://localhost:3000 |
+| `npm run perf -w server` | замер производительности (см. [docs/performance.md](docs/performance.md))       |
 
 Настройки сервера — в `server/.env` (пример: [`server/.env.example`](server/.env.example)). Для разработки файл не обязателен. В продакшне обязательно задайте `JWT_SECRET`.
 
@@ -72,6 +75,7 @@ npm run dev        # API на :3000 + Vue на :5173
 │       ├── api.js           fetch-обёртка, единая обработка ошибок
 │       ├── socket.js        Socket.IO-подключение
 │       └── router.js        маршруты + guards
+│   └── test/                unit-тесты клиента (Vitest)
 ├── server/                  Express API + Socket.IO
 │   ├── src/
 │   │   ├── routes/          auth, projects, invitations, columns, tasks
@@ -81,8 +85,9 @@ npm run dev        # API на :3000 + Vue на :5173
 │   │   ├── realtime.js      WebSocket: аутентификация, комнаты, presence
 │   │   ├── errors.js        централизованный обработчик ошибок
 │   │   └── openapi.js       спецификация API
-│   ├── test/api.test.js     интеграционные тесты
+│   ├── test/                unit- и интеграционные тесты (node:test)
 │   └── scripts/perf.js      замер производительности
+├── e2e/                     E2E-сценарии (Playwright)
 ├── docs/                    требования, архитектура, решения, безопасность, производительность
 └── .github/workflows/ci.yml CI
 ```
@@ -94,16 +99,42 @@ npm run dev        # API на :3000 + Vue на :5173
 Все ошибки возвращаются в едином формате:
 
 ```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "Invalid request data", "details": [{ "path": "email", "message": "Invalid email address" }] } }
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request data",
+    "details": [{ "path": "email", "message": "Invalid email address" }]
+  }
+}
 ```
 
 ## Тесты
 
+| Вид            | Кол-во | Инструменты                   | Где                          | Запуск             |
+| -------------- | ------ | ----------------------------- | ---------------------------- | ------------------ |
+| Unit (сервер)  | 15     | `node:test`                   | `server/test/*.unit.test.js` | `npm test`         |
+| Unit (клиент)  | 18     | Vitest, Vue Test Utils, jsdom | `client/test/`               | `npm test`         |
+| Интеграционные | 14     | `node:test` + Supertest       | `server/test/api.test.js`    | `npm test`         |
+| E2E            | 4      | Playwright (Chromium)         | `e2e/`                       | `npm run test:e2e` |
+
 ```bash
-npm test
+npm test                         # unit + интеграционные (сервер и клиент)
+npm test -w server               # только сервер
+npm test -w client               # только клиент
+npx playwright install chromium  # один раз перед первым запуском E2E
+npm run test:e2e                 # E2E; отчёт при ошибках — playwright-report/
 ```
 
-14 интеграционных тестов поднимают настоящее Express-приложение на in-memory SQLite и проверяют:
+**Unit-тесты** проверяют функции без HTTP:
+
+- сервер: разбор cookie (`parseCookieHeader`), CSRF-проверка Origin (`originCheck`), проверка ролей
+  `requireProjectRole` — owner/member/viewer, не участник → 404, архивный проект → 409;
+- клиент: `initials`, `formatDateTime`, fetch-обёртка `api.js` (перевод кодов ошибок на русский, 204 → `null`,
+  сетевая ошибка → `NETWORK`, обработчик 401) с мок-`fetch`, компонент `StateView` (загрузка / ошибка с кнопкой
+  «Повторить» / пусто / слот).
+
+**Интеграционные тесты** поднимают настоящее Express-приложение на in-memory SQLite и проверяют:
+
 - регистрацию, вход, валидацию, дубликаты email, доступ без входа (401);
 - роли: viewer не может создавать задачи, только owner приглашает, чужой проект недоступен (защита от IDOR);
 - приглашения (несуществующий пользователь, повторное приглашение);
@@ -111,7 +142,16 @@ npm test
 - удаление только своих комментариев;
 - отклонение запросов с чужого Origin (CSRF).
 
-Сценарии в браузере (вход, drag & drop, real-time между двумя пользователями, приглашение, ограничения viewer) проверены вручную.
+**E2E-тесты** собирают клиент, заполняют отдельную базу `server/data/e2e.db` демо-данными и запускают сервер на
+http://localhost:3100 (рабочая база `app.db` не затрагивается). Сценарии:
+
+1. alice входит, создаёт задачу в «Diploma Website» и перетаскивает её в Done — после перезагрузки задача в Done;
+2. real-time: alice и bob на одной доске, bob создаёт задачу — alice видит её без перезагрузки;
+3. carol (viewer) не видит поля «Новая задача», карточки не перетаскиваются;
+4. dave принимает приглашение и попадает на доску проекта.
+
+В CI (`.github/workflows/ci.yml`) job `test-and-build` запускает audit, lint, проверку форматирования, тесты и сборку,
+отдельный job `e2e` — Playwright; при падении отчёт загружается как artifact `playwright-report`.
 
 ## Документация
 

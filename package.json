@@ -2,6 +2,7 @@
   "name": "trello-lite",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Real-time project management board (Trello-like). Vue 3 + Node.js/Express + SQLite + Socket.IO",
   "workspaces": [
     "server",
@@ -13,11 +14,23 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "seed": "npm run seed -w server",
-    "test": "npm test -w server",
+    "test": "npm test -w server && npm test -w client",
     "build": "npm run build -w client",
-    "start": "npm start -w server"
+    "start": "npm start -w server",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3"
   }
 }

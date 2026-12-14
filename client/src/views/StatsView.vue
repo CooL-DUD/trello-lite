@@ -31,13 +31,27 @@ onMounted(load);
     <h1>Статистика проекта</h1>
     <RouterLink class="btn" :to="`/projects/${projectId}`">← К доске</RouterLink>
   </div>
-  <StateView :loading="loading" :error="error" :empty="stats && !stats.totals.total" empty-text="В проекте ещё нет задач" @retry="load">
+  <StateView
+    :loading="loading"
+    :error="error"
+    :empty="stats && !stats.totals.total"
+    empty-text="В проекте ещё нет задач"
+    @retry="load"
+  >
     <template v-if="stats">
       <div class="kpis">
-        <div class="card kpi"><span>{{ stats.totals.total }}</span>всего задач</div>
-        <div class="card kpi"><span>{{ stats.totals.done }}</span>выполнено ({{ pct(stats.totals.done) }}%)</div>
-        <div class="card kpi warn"><span>{{ stats.totals.overdue }}</span>просрочено</div>
-        <div class="card kpi"><span>{{ stats.totals.completedThisWeek }}</span>закрыто за 7 дней</div>
+        <div class="card kpi">
+          <span>{{ stats.totals.total }}</span>всего задач
+        </div>
+        <div class="card kpi">
+          <span>{{ stats.totals.done }}</span>выполнено ({{ pct(stats.totals.done) }}%)
+        </div>
+        <div class="card kpi warn">
+          <span>{{ stats.totals.overdue }}</span>просрочено
+        </div>
+        <div class="card kpi">
+          <span>{{ stats.totals.completedThisWeek }}</span>закрыто за 7 дней
+        </div>
       </div>
 
       <section class="card">

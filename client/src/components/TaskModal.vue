@@ -32,7 +32,13 @@ const ACTIONS = {
   'task.moved': 'переместил(а)',
   'comment.added': 'оставил(а) комментарий',
 };
-const FIELD = { title: 'название', description: 'описание', assigneeId: 'исполнителя', dueDate: 'срок', priority: 'приоритет' };
+const FIELD = {
+  title: 'название',
+  description: 'описание',
+  assigneeId: 'исполнителя',
+  dueDate: 'срок',
+  priority: 'приоритет',
+};
 
 const dirty = computed(
   () =>
@@ -41,7 +47,7 @@ const dirty = computed(
       form.description !== task.value.description ||
       String(form.assigneeId) !== String(task.value.assigneeId ?? '') ||
       form.dueDate !== (task.value.dueDate ?? '') ||
-      form.priority !== task.value.priority)
+      form.priority !== task.value.priority),
 );
 
 function fillForm(t) {
@@ -144,7 +150,8 @@ function onChanged(p) {
     alert('Эту задачу удалили');
     return emit('close');
   }
-  if (dirty.value && p.by !== auth.user.id) notice.value = 'Задачу изменил другой участник. При сохранении может возникнуть конфликт.';
+  if (dirty.value && p.by !== auth.user.id)
+    notice.value = 'Задачу изменил другой участник. При сохранении может возникнуть конфликт.';
   load({ keepForm: dirty.value });
 }
 function onKey(e) {
@@ -164,7 +171,11 @@ onBeforeUnmount(() => {
 });
 
 const describe = (a) => {
-  if (a.action === 'task.updated') return `изменил(а) ${a.details.split(', ').map((f) => FIELD[f] || f).join(', ')}`;
+  if (a.action === 'task.updated')
+    return `изменил(а) ${a.details
+      .split(', ')
+      .map((f) => FIELD[f] || f)
+      .join(', ')}`;
   if (a.action === 'task.moved') return `переместил(а): ${a.details}`;
   return ACTIONS[a.action] || a.action;
 };
@@ -179,25 +190,35 @@ const describe = (a) => {
           <h2 id="task-title" class="sr-only">Задача {{ task.title }}</h2>
           <form class="task-form" @submit.prevent="save">
             <label>Название <input v-model="form.title" :disabled="!canEdit" maxlength="200" /></label>
-            <label>Описание
-              <textarea v-model="form.description" :disabled="!canEdit" rows="4" maxlength="5000" placeholder="Подробности задачи"></textarea>
+            <label
+              >Описание
+              <textarea
+                v-model="form.description"
+                :disabled="!canEdit"
+                rows="4"
+                maxlength="5000"
+                placeholder="Подробности задачи"
+              ></textarea>
             </label>
             <div class="row">
-              <label>Исполнитель
+              <label
+                >Исполнитель
                 <select v-model="form.assigneeId" :disabled="!canEdit">
                   <option value="">Не назначено</option>
                   <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
                 </select>
               </label>
               <label>Срок <input v-model="form.dueDate" type="date" :disabled="!canEdit" /></label>
-              <label>Приоритет
+              <label
+                >Приоритет
                 <select v-model="form.priority" :disabled="!canEdit">
                   <option value="low">низкий</option>
                   <option value="medium">средний</option>
                   <option value="high">высокий</option>
                 </select>
               </label>
-              <label>Колонка
+              <label
+                >Колонка
                 <select :value="task.columnId" :disabled="!canEdit" @change="onMoveSelect">
                   <option v-for="c in columns" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
@@ -205,7 +226,9 @@ const describe = (a) => {
             </div>
             <p v-if="notice" class="notice" role="status">{{ notice }}</p>
             <div v-if="canEdit" class="actions">
-              <button class="btn primary" :disabled="saving || !dirty">{{ saving ? 'Сохраняем…' : 'Сохранить' }}</button>
+              <button class="btn primary" :disabled="saving || !dirty">
+                {{ saving ? 'Сохраняем…' : 'Сохранить' }}
+              </button>
               <button type="button" class="btn danger" @click="remove">Удалить задачу</button>
             </div>
           </form>
@@ -221,7 +244,12 @@ const describe = (a) => {
               </li>
             </ul>
             <form v-if="canEdit" class="inline-form" @submit.prevent="addComment">
-              <input v-model="newComment" placeholder="Написать комментарий…" maxlength="2000" aria-label="Новый комментарий" />
+              <input
+                v-model="newComment"
+                placeholder="Написать комментарий…"
+                maxlength="2000"
+                aria-label="Новый комментарий"
+              />
               <button class="btn" :disabled="!newComment.trim()">Отправить</button>
             </form>
           </section>
@@ -230,7 +258,8 @@ const describe = (a) => {
             <h3>История изменений</h3>
             <ul>
               <li v-for="a in activity" :key="a.id" class="small">
-                <span class="muted">{{ formatDateTime(a.createdAt) }}</span> — <strong>{{ a.userName || 'кто-то' }}</strong> {{ describe(a) }}
+                <span class="muted">{{ formatDateTime(a.createdAt) }}</span> —
+                <strong>{{ a.userName || 'кто-то' }}</strong> {{ describe(a) }}
               </li>
             </ul>
           </section>

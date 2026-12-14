@@ -22,7 +22,9 @@ const { db } = await import('../src/db.js');
 const { createApp } = await import('../src/app.js');
 
 if (noIndexes) {
-  db.exec('DROP INDEX IF EXISTS idx_tasks_board; DROP INDEX IF EXISTS idx_tasks_assignee; DROP INDEX IF EXISTS idx_comments_task;');
+  db.exec(
+    'DROP INDEX IF EXISTS idx_tasks_board; DROP INDEX IF EXISTS idx_tasks_assignee; DROP INDEX IF EXISTS idx_comments_task;',
+  );
 }
 
 // ---- data: one user, 20 projects, 50 000 tasks and 20 000 comments ----
@@ -45,7 +47,7 @@ for (let i = 0; i < PROJECTS; i++) {
 db.exec('BEGIN');
 const cols = db.prepare('SELECT id, project_id FROM board_columns').all();
 const ins = db.prepare(
-  'INSERT INTO tasks (project_id, column_id, title, assignee_id, priority, position) VALUES (?, ?, ?, ?, ?, ?)'
+  'INSERT INTO tasks (project_id, column_id, title, assignee_id, priority, position) VALUES (?, ?, ?, ?, ?, ?)',
 );
 for (let i = 0; i < TASKS; i++) {
   const c = cols[i % cols.length];
@@ -70,7 +72,9 @@ async function measure(label, url) {
   console.log(`${label.padEnd(32)} p50 ${p(0.5).padStart(7)} ms   p95 ${p(0.95).padStart(7)} ms`);
 }
 
-console.log(`\nMode: ${noIndexes ? 'WITHOUT task indexes (baseline)' : 'WITH indexes'} | ${TASKS} tasks, ${COMMENTS} comments, ${PROJECTS} projects, ${REQUESTS} requests each\n`);
+console.log(
+  `\nMode: ${noIndexes ? 'WITHOUT task indexes (baseline)' : 'WITH indexes'} | ${TASKS} tasks, ${COMMENTS} comments, ${PROJECTS} projects, ${REQUESTS} requests each\n`,
+);
 await measure('GET /projects/:id (board)', `${base}/projects/${projectIds[0]}`);
 await measure('GET /me/tasks (page 1)', `${base}/me/tasks?limit=20`);
 await measure('GET /projects/:id/stats', `${base}/projects/${projectIds[0]}/stats`);

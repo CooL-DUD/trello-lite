@@ -45,7 +45,9 @@ onMounted(() => store.refresh());
       <li v-for="inv in store.items" :key="inv.id" class="card invite">
         <div>
           <strong>{{ inv.projectName }}</strong>
-          <p class="muted small">От {{ inv.inviterName }} · роль: {{ ROLE[inv.role] }} · {{ formatDateTime(inv.createdAt) }}</p>
+          <p class="muted small">
+            От {{ inv.inviterName }} · роль: {{ ROLE[inv.role] }} · {{ formatDateTime(inv.createdAt) }}
+          </p>
         </div>
         <div class="actions">
           <button class="btn primary" @click="accept(inv)">Принять</button>

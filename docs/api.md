@@ -12,6 +12,7 @@ Content-Type: application/json
 
 { "email": "bob@demo.kz", "password": "password123" }
 ```
+
 ```http
 HTTP/1.1 200 OK
 Set-Cookie: token=eyJhbGci...; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax
@@ -20,6 +21,7 @@ Set-Cookie: token=eyJhbGci...; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax
 ```
 
 Ошибка валидации:
+
 ```json
 HTTP/1.1 400 Bad Request
 { "error": { "code": "VALIDATION_ERROR", "message": "Invalid request data",
@@ -31,14 +33,30 @@ HTTP/1.1 400 Bad Request
 ```http
 GET /api/projects/1
 ```
+
 ```json
 {
   "project": { "id": 1, "name": "Diploma Website", "archived": false, "role": "member" },
   "columns": [
-    { "id": 1, "name": "To Do", "position": 0, "tasks": [
-      { "id": 1, "columnId": 1, "title": "Design login page", "assigneeId": 2, "assigneeName": "Bob (member)",
-        "dueDate": "2026-12-16", "priority": "high", "position": 0, "version": 1, "commentCount": 0 }
-    ] }
+    {
+      "id": 1,
+      "name": "To Do",
+      "position": 0,
+      "tasks": [
+        {
+          "id": 1,
+          "columnId": 1,
+          "title": "Design login page",
+          "assigneeId": 2,
+          "assigneeName": "Bob (member)",
+          "dueDate": "2026-12-16",
+          "priority": "high",
+          "position": 0,
+          "version": 1,
+          "commentCount": 0
+        }
+      ]
+    }
   ],
   "members": [{ "id": 1, "name": "Alice (owner)", "email": "alice@demo.kz", "role": "owner" }]
 }
@@ -50,6 +68,7 @@ GET /api/projects/1
 POST /api/projects/1/tasks
 { "columnId": 1, "title": "Написать отчёт", "priority": "high", "dueDate": "2026-12-20" }
 ```
+
 `201 Created` → `{ "task": { "id": 7, "version": 1, ... } }`
 
 ## Перемещение задачи (drag & drop)
@@ -58,6 +77,7 @@ POST /api/projects/1/tasks
 POST /api/tasks/7/move
 { "columnId": 3, "index": 0, "version": 1 }
 ```
+
 `200 OK` → `{ "task": { "id": 7, "columnId": 3, "position": 0, "version": 2, "completedAt": "..." } }`
 
 ## Конфликт версий
@@ -66,6 +86,7 @@ POST /api/tasks/7/move
 PATCH /api/tasks/7
 { "version": 1, "title": "Старая версия" }
 ```
+
 ```json
 HTTP/1.1 409 Conflict
 { "error": { "code": "VERSION_CONFLICT",
@@ -79,6 +100,7 @@ HTTP/1.1 409 Conflict
 POST /api/projects/1/invitations          (owner)
 { "email": "dave@demo.kz", "role": "member" }
 ```
+
 `201` → `{ "invitation": { "id": 2, "status": "pending", ... } }`. Возможные ошибки: `404 USER_NOT_FOUND`, `409 ALREADY_MEMBER`, `409 INVITATION_EXISTS`.
 
 ```http
@@ -93,29 +115,35 @@ DELETE /api/invitations/2                 (owner: отозвать) → 204
 ```http
 GET /api/me/tasks?q=отчёт&page=1&limit=20
 ```
+
 ```json
-{ "items": [ { "id": 7, "title": "Написать отчёт", "projectName": "Diploma Website", "columnName": "Done" } ],
-  "page": 1, "limit": 20, "total": 1, "pages": 1 }
+{
+  "items": [{ "id": 7, "title": "Написать отчёт", "projectName": "Diploma Website", "columnName": "Done" }],
+  "page": 1,
+  "limit": 20,
+  "total": 1,
+  "pages": 1
+}
 ```
 
 ## Коды ответов
 
-| Код | Когда |
-|---|---|
-| 200 / 201 / 204 | успех / создано / без тела |
-| 400 | ошибка валидации, некорректный JSON |
-| 401 | нет или истекла сессия |
-| 403 | недостаточно прав или чужой Origin |
-| 404 | ресурс не найден или нет доступа к проекту |
-| 409 | конфликт: версия, дубликат, архив, непустая колонка |
-| 429 | слишком много попыток входа |
+| Код             | Когда                                               |
+| --------------- | --------------------------------------------------- |
+| 200 / 201 / 204 | успех / создано / без тела                          |
+| 400             | ошибка валидации, некорректный JSON                 |
+| 401             | нет или истекла сессия                              |
+| 403             | недостаточно прав или чужой Origin                  |
+| 404             | ресурс не найден или нет доступа к проекту          |
+| 409             | конфликт: версия, дубликат, архив, непустая колонка |
+| 429             | слишком много попыток входа                         |
 
 ## WebSocket (Socket.IO, путь `/socket.io`)
 
-| Направление | Событие | Данные |
-|---|---|---|
-| клиент → сервер | `project:join` | `projectId`, ack `{ ok }` |
-| клиент → сервер | `project:leave` | — |
-| сервер → комната проекта | `project:changed` | `{ projectId, type, taskId?, by }` |
-| сервер → комната проекта | `presence` | `{ projectId, users: [{ id, name }] }` |
-| сервер → пользователь | `invitation:new` / `invitation:revoked` | `{ projectName, from }` / `{ id }` |
+| Направление              | Событие                                 | Данные                                 |
+| ------------------------ | --------------------------------------- | -------------------------------------- |
+| клиент → сервер          | `project:join`                          | `projectId`, ack `{ ok }`              |
+| клиент → сервер          | `project:leave`                         | —                                      |
+| сервер → комната проекта | `project:changed`                       | `{ projectId, type, taskId?, by }`     |
+| сервер → комната проекта | `presence`                              | `{ projectId, users: [{ id, name }] }` |
+| сервер → пользователь    | `invitation:new` / `invitation:revoked` | `{ projectName, from }` / `{ id }`     |
